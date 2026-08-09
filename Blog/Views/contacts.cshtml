@@ -1,4 +1,4 @@
-﻿@using Blog.Helper
+@using Blog.Helper
 @using Umbraco.Cms.Web.Common.PublishedModels;
 @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
 @{
@@ -6,53 +6,38 @@
 
     ViewData["Title"] = "Contacts";
 
-    var socials = new[]
+    // Neutral placeholder channels — no hardcoded personal handles or email.
+    var channels = new[]
     {
-        new { Name = "X (Twitter)", Url = "https://x.com/", Icon = "twitter", Handle = "@X.COM" },
-        new { Name = "Instagram", Url = "https://www.instagram.com/", Icon = "instagram", Handle = "@INSTAGRAM" },
-        new { Name = "Threads", Url = "https://www.threads.net/", Icon = "external-link", Handle = "@THREADS" },
-        new { Name = "Bluesky", Url = "https://bsky.app/", Icon = "external-link", Handle = "@BLUESKY" },
+        new { Name = "GitHub", Url = "#" },
+        new { Name = "Mastodon", Url = "#" },
+        new { Name = "Bluesky", Url = "#" },
+        new { Name = "RSS", Url = "/rss" },
     };
 }
 
-<!-- Hero / CTA -->
-<section class="max-w-4xl mx-auto text-center pt-8 mb-24">
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold mb-6 tracking-widest uppercase">
-        Open Channel
-    </div>
-    <h2 class="text-4xl md:text-6xl font-extrabold mb-8 tracking-tighter">Let's build something <span class="text-gradient">resilient.</span></h2>
-    <p class="text-slate-400 text-lg mb-12 max-w-xl mx-auto font-light">Ready to hear from you — questions, collaboration ideas, or just to say hi.</p>
+<div class="mx-auto w-full max-w-[1080px] px-[18px] md:px-10 pb-4">
 
-    <div class="flex flex-col md:flex-row items-center justify-center gap-6">
-        <a href="mailto:me@forevka.dev" class="group relative px-10 py-4 bg-indigo-600 rounded-full font-bold overflow-hidden transition-all hover:scale-105">
-            <span class="relative z-10 flex items-center gap-2">Say Hello @Icons.Render("mail", "w-5 h-5")</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        </a>
-        <div class="flex items-center gap-4 py-4 px-8 glass rounded-full">
-            <span class="text-xs font-mono text-slate-500">ME@@FOREVKA.DEV</span>
+    <section class="label-grid py-9 md:py-11 border-b border-hairline">
+        <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-3 md:mb-0">Contact</div>
+        <div>
+            <h1 class="font-serif font-medium text-[30px] md:text-[38px] leading-[1.15] tracking-[-.02em] text-ink">Get in touch</h1>
+            <p class="mt-4 font-sans text-[16px] md:text-[17px] leading-[1.6] text-muted max-w-[38em]" style="text-wrap:pretty">
+                Questions, collaboration ideas, or just to say hi.
+            </p>
         </div>
-    </div>
-</section>
+    </section>
 
-<!-- Social Cards -->
-<section class="max-w-4xl mx-auto mb-12">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        @foreach (var social in socials)
-        {
-            <a href="@social.Url" target="_blank" rel="noopener" class="glass p-6 rounded-3xl flex items-center justify-between group hover:border-indigo-500/40 transition-all">
-                <div class="flex items-center gap-4">
-                    <div class="p-3 bg-indigo-500/10 rounded-xl text-indigo-400">
-                        @Icons.Render(social.Icon, "w-5 h-5")
-                    </div>
-                    <div>
-                        <div class="font-bold group-hover:text-indigo-400 transition-colors">@social.Name</div>
-                        <div class="text-[10px] font-mono text-slate-500 tracking-widest">@social.Handle</div>
-                    </div>
-                </div>
-                <span class="p-2 glass rounded-full group-hover:bg-indigo-500 transition-colors">
-                    @Icons.Render("arrow-up-right", "w-4 h-4 text-white")
-                </span>
-            </a>
-        }
-    </div>
-</section>
+    <section class="label-grid py-7">
+        <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-3 md:mb-0">Elsewhere</div>
+        <div class="flex flex-col divide-y divide-hairline border-y border-hairline">
+            @foreach (var channel in channels)
+            {
+                <a href="@channel.Url" class="flex items-center justify-between py-4 min-h-[44px] group">
+                    <span class="font-sans text-[16px] text-ink group-hover:text-accent-strong transition-colors">@channel.Name</span>
+                    @Icons.Render("arrow-up-right", "w-4 h-4 text-label group-hover:text-ink transition-colors")
+                </a>
+            }
+        </div>
+    </section>
+</div>

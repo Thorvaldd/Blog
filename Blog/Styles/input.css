@@ -7,8 +7,7 @@
 @layer base {
     html {
         scroll-behavior: smooth;
-        /* Defense against wide content expanding the layout viewport on iOS Safari,
-           which would push fixed centered elements (floating TOC) off to the side */
+        /* Defense against wide content expanding the layout viewport on iOS Safari. */
         overflow-x: hidden;
     }
 
@@ -18,113 +17,106 @@
         }
     }
 
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+    }
+
     body {
-        @apply bg-base text-slate-200 font-sans antialiased;
+        @apply bg-paper text-ink font-sans antialiased;
+    }
+
+    /* Visible focus rings: 2px ink outline, no glow. */
+    :focus-visible {
+        outline: 2px solid #1c1a17;
+        outline-offset: 2px;
     }
 }
 
 @layer components {
-    /* ===== Verbatim from redesign mockup <style> blocks ===== */
-    .glass {
-        background: rgba(15, 15, 20, 0.7);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+
+    /* ===== Swiss 180px-label grid ===== */
+    /* Header, intro, filter, newsletter and the post TOC rail all sit on this grid.
+       Below 1024px it collapses to a single column and the label becomes an inline caption. */
+    .label-grid {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 32px;
     }
 
-    .text-gradient {
-        background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+    @media (max-width: 1023px) {
+        .label-grid {
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
     }
 
-    .accent-gradient {
-        background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
-    }
-
-    .blob {
-        position: fixed;
-        width: 600px;
-        height: 600px;
-        background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(0, 0, 0, 0) 70%);
-        filter: blur(90px);
-        z-index: -1;
-        pointer-events: none;
-    }
-
-    .badge-glass {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        transition: all 0.3s ease;
-    }
-
-    .badge-glass:hover {
-        background: rgba(255, 255, 255, 0.07);
-        border-color: rgba(99, 102, 241, 0.5);
-        transform: translateY(-2px);
-    }
-
+    /* ===== Reading progress bar (post pages only) ===== */
     .reading-progress {
         position: fixed;
         top: 0;
         left: 0;
         width: 0%;
         height: 3px;
-        background: linear-gradient(90deg, #6366f1, #ec4899);
+        background: oklch(0.55 0.13 65);
         z-index: 100;
+        transition: width 0.1s linear;
     }
 
-    @keyframes subtle-float {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-10px); }
-    }
-
-    .float-animation {
-        animation: subtle-float 6s ease-in-out infinite;
+    @media (prefers-reduced-motion: reduce) {
+        .reading-progress {
+            transition: none;
+        }
     }
 
     /* ===== Prose styles for CMS-generated HTML (.rich-text) ===== */
     .rich-text {
-        @apply text-slate-300 text-lg leading-relaxed font-light;
+        @apply text-bodyink;
+        font-size: 18px;
+        line-height: 1.7;
     }
 
     .rich-text p {
-        margin: 1.5rem 0;
+        margin: 0 0 1.4rem;
+        text-wrap: pretty;
     }
 
     .rich-text h1,
     .rich-text h2 {
-        @apply text-2xl font-bold text-white tracking-tight;
-        margin: 3rem 0 1rem;
+        @apply font-serif text-ink;
+        font-weight: 500;
+        font-size: 28px;
+        line-height: 1.25;
+        letter-spacing: -0.012em;
+        margin: 2.6rem 0 0.85rem;
     }
 
     .rich-text h3 {
-        @apply text-xl font-bold text-white tracking-tight;
-        margin: 2rem 0 0.75rem;
+        @apply font-serif text-ink;
+        font-weight: 500;
+        font-size: 22px;
+        line-height: 1.3;
+        margin: 2rem 0 0.7rem;
     }
 
     .rich-text h4 {
-        @apply text-lg font-bold text-white tracking-tight;
-        margin: 1.75rem 0 0.75rem;
-    }
-
-    /* Auto-numbered sections: the mockup's `01.` indigo prefixes on h2 headings.
-       The counter lives on .article-body (page level) so numbering runs across blocks. */
-    .article-body {
-        counter-reset: section;
-    }
-
-    .article-body h2::before {
-        counter-increment: section;
-        content: counter(section, decimal-leading-zero) ". ";
-        color: #6366f1;
+        @apply font-sans text-ink;
+        font-weight: 600;
+        font-size: 17px;
+        margin: 1.7rem 0 0.6rem;
     }
 
     .rich-text a {
-        @apply text-indigo-400 underline decoration-indigo-500/40 underline-offset-4 transition-colors;
+        color: oklch(0.5 0.14 65);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+        transition: color 0.2s;
     }
 
     .rich-text a:hover {
-        @apply text-indigo-300 decoration-indigo-400/70;
+        color: #1c1a17;
     }
 
     .rich-text a svg {
@@ -136,23 +128,21 @@
     }
 
     .rich-text strong {
-        color: #fff;
+        @apply text-ink;
         font-weight: 600;
-        background-image: linear-gradient(90deg, #6366f1, #ec4899);
-        background-size: 100% 2px;
-        background-position: 0 100%;
-        background-repeat: no-repeat;
-        padding-bottom: 2px;
+    }
+
+    .rich-text em {
+        font-style: italic;
     }
 
     .rich-text blockquote {
-        background: rgba(99, 102, 241, 0.05);
-        border-left: 4px solid #6366f1;
-        padding: 1.5rem;
-        margin: 2rem 0;
-        border-radius: 0 0.75rem 0.75rem 0;
+        border-left: 2px solid #1c1a17;
+        padding: 0.2rem 0 0.2rem 1.4rem;
+        margin: 1.8rem 0;
+        font-family: "Source Serif 4", Georgia, serif;
         font-style: italic;
-        color: #e0e7ff;
+        color: #2e2b27;
     }
 
     .rich-text blockquote p {
@@ -161,10 +151,10 @@
 
     .rich-text ul,
     .rich-text ol {
-        margin: 1.5rem 0;
-        padding-left: 1.5rem;
+        margin: 1.4rem 0;
+        padding-left: 1.4rem;
         display: grid;
-        gap: 0.5rem;
+        gap: 0.4rem;
     }
 
     .rich-text ul {
@@ -176,360 +166,160 @@
     }
 
     .rich-text li::marker {
-        color: #6366f1;
+        color: #8d867c;
     }
 
     .rich-text :not(pre) > code {
-        @apply font-mono text-indigo-300 bg-white/5 rounded px-1.5 py-0.5;
-        font-size: 0.9em;
+        @apply font-mono;
+        background: #efe9de;
+        color: #2e2b27;
+        padding: 0.1em 0.35em;
+        font-size: 0.88em;
     }
 
-    .rich-text pre,
-    .code-block {
-        background: #0a0a0c;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 1rem;
-        padding: 1.5rem;
-        margin: 2rem 0;
+    /* Code blocks: ink surface on paper, mono, horizontal scroll, never wrap. */
+    /* RTE-authored code fences. */
+    .rich-text pre {
+        background: #1c1a17;
+        color: #e8e3da;
+        padding: 20px 22px;
+        margin: 1.6rem 0;
         overflow-x: auto;
     }
 
-    .rich-text pre code,
-    .code-block code {
+    .rich-text pre code {
         @apply font-mono;
-        font-size: 0.9em;
-        color: #a5b4fc;
+        display: block;
+        font-size: 13.5px;
+        line-height: 1.7;
+        color: #e8e3da;
         background: transparent;
         padding: 0;
-        border-radius: 0;
+        white-space: pre;
+    }
+
+    /* CodeBlock component: ink wrapper carries the surface + language label;
+       the inner <pre> is transparent (rules come after .rich-text pre to win on order). */
+    .code-block {
+        background: #1c1a17;
+        color: #e8e3da;
+        padding: 20px 22px;
+        margin: 1.6rem 0;
+        overflow-x: auto;
+    }
+
+    .code-block .code-lang {
+        @apply font-mono;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #8d867c;
+        margin-bottom: 14px;
+    }
+
+    .code-block pre {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        overflow-x: auto;
+    }
+
+    .code-block code {
+        @apply font-mono;
+        display: block;
+        font-size: 13.5px;
+        line-height: 1.7;
+        color: #e8e3da;
+        background: transparent;
+        padding: 0;
+        white-space: pre;
     }
 
     .rich-text img {
-        border-radius: 0.75rem;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: block;
+        width: 100%;
     }
 
     .rich-text figure {
-        margin: 2.5rem 0;
+        margin: 2.2rem 0;
     }
 
     .rich-text figcaption {
-        @apply font-mono text-xs text-slate-500 text-center;
-        padding-top: 0.75rem;
+        @apply font-mono text-label;
+        font-size: 13px;
+        line-height: 1.5;
+        padding-top: 0.6rem;
+    }
+
+    .rich-text mark {
+        background: oklch(0.9 0.09 85);
+        color: #1c1a17;
+        padding: 0 0.1em;
     }
 
     .rich-text table:not(.hljs-ln) {
-        /* display:block + overflow-x lets wide tables scroll inside their own box
-           instead of widening the whole page (which misplaces fixed elements on mobile) */
+        /* display:block + overflow-x lets wide tables scroll inside their own box. */
         display: block;
         width: 100%;
         max-width: 100%;
         overflow-x: auto;
-        margin: 2rem 0;
+        margin: 1.8rem 0;
         border-collapse: collapse;
-        font-size: 0.875rem;
+        font-size: 0.9rem;
     }
 
     .rich-text table:not(.hljs-ln) th {
-        @apply text-white font-semibold bg-white/5;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 0.5rem 1rem;
+        @apply text-ink font-sans;
+        font-weight: 600;
+        border: 1px solid #ddd6ca;
+        padding: 0.5rem 0.9rem;
         text-align: left;
     }
 
     .rich-text table:not(.hljs-ln) td {
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 0.5rem 1rem;
+        border: 1px solid #ddd6ca;
+        padding: 0.5rem 0.9rem;
     }
 
     .rich-text hr {
         border: 0;
         height: 1px;
-        margin: 3rem 0;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        margin: 2.4rem 0;
+        background: #ddd6ca;
     }
 
-    /* Numbered TOC list (floating popover + static fallback).
-       Uses a flex row with a ::before counter instead of ::marker so the
-       numbers center-align with the item text. */
-    .toc-list {
-        list-style: none;
-        counter-reset: toc;
-        margin: 0;
-        padding: 0;
-    }
-
-    .toc-list li {
-        counter-increment: toc;
-        display: flex;
-        align-items: baseline;
-        gap: 0.75rem;
-    }
-
-    .toc-list li::before {
-        content: counter(toc, decimal-leading-zero);
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.75rem;
-        color: #6366f1;
-        flex: none;
+    /* ===== Post TOC rail (sticky, screen 02) ===== */
+    .toc-rail a {
+        display: block;
+        color: #8d867c;
+        text-decoration: none;
         transition: color 0.2s;
     }
 
-    .toc-list li:has(a:is(:hover, :focus-visible))::before {
-        color: #a5b4fc;
+    .toc-rail a:hover {
+        color: #1c1a17;
     }
 
-    /* Subtle highlight when jumping to a TOC anchor */
+    /* Active entry: ink text + accent tick on the left hairline. */
+    .toc-rail a.is-active {
+        color: #1c1a17;
+        font-weight: 500;
+        box-shadow: -15px 0 0 -14px oklch(0.55 0.13 65);
+    }
+
+    /* Subtle highlight when jumping to a TOC anchor. */
     .article-body :target {
         animation: anchor-flash 1.2s ease-out forwards;
-        border-radius: 0.75rem;
     }
 
     @keyframes anchor-flash {
-        from { background-color: rgba(99, 102, 241, 0.12); }
+        from { background-color: oklch(0.9 0.09 85 / 0.5); }
         to { background-color: transparent; }
     }
-}
 
-/* =========================================================
-   Floating TOC (HTML Popover API)
-   Behavioral rules ported from the previous toc/inlineToc.css,
-   recolored to the glass / indigo design language.
-   ========================================================= */
-
-:root {
-    --toc-speed: 0.3s;
-    --toc-trigger-width: 190px;
-    --toc-trigger-height: 48px;
-    --toc-power-in: linear( 0 0%, 0.0039 6.25%, 0.0156 12.5%, 0.0352 18.75%, 0.0625 25%, 0.0977 31.25%, 0.1407 37.5%, 0.1914 43.74%, 0.2499 49.99%, 0.3164 56.25%, 0.3906 62.5%, 0.5625 75%, 0.7656 87.5%, 1 100% );
-    --toc-power-out: linear( 0 0%, 0.2342 12.49%, 0.4374 24.99%, 0.6093 37.49%, 0.6835 43.74%, 0.7499 49.99%, 0.8086 56.25%, 0.8593 62.5%, 0.9023 68.75%, 0.9375 75%, 0.9648 81.25%, 0.9844 87.5%, 0.9961 93.75%, 1 100% );
-    --toc-ease: var(--toc-power-in);
-}
-
-:root:has(:popover-open) {
-    --toc-ease: var(--toc-power-out);
-}
-
-/* Scroll-driven reading-progress counter shown inside the TOC trigger */
-@property --progress {
-    initial-value: 0;
-    syntax: "<integer>";
-    inherits: true;
-}
-
-:root {
-    timeline-scope: --content;
-    scroll-timeline: --content;
-    animation: scroll-progress both linear;
-    animation-timeline: --content;
-    counter-reset: progress var(--progress);
-}
-
-@keyframes scroll-progress {
-    to {
-        --progress: 100;
-    }
-}
-
-.toc-trigger {
-    anchor-name: --toc-opener;
-    position: fixed;
-    bottom: 1.5rem;
-    left: 50%;
-    translate: -50% 0;
-    z-index: 40;
-    view-transition-name: toc-trigger;
-    cursor: pointer;
-    width: var(--toc-trigger-width);
-    height: var(--toc-trigger-height);
-    padding: 0;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(15, 15, 20, 0.85);
-    backdrop-filter: blur(12px);
-    color: #e2e8f0;
-    display: none; /* shown by site.js when interpolate-size is supported */
-}
-
-.toc-trigger:focus-visible {
-    outline: 2px solid #818cf8;
-    outline-offset: 2px;
-}
-
-.toc-trigger-details {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding-left: 1rem;
-    padding-right: 0.5rem;
-    width: 100%;
-    min-height: var(--toc-trigger-height);
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.toc-trigger-details svg {
-    width: 18px;
-    height: 18px;
-    flex: none;
-    color: #818cf8;
-}
-
-.toc-trigger-details > span:first-of-type {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    text-align: left;
-    gap: 0.35rem;
-}
-
-.toc-progress {
-    border-radius: 9999px;
-    background: rgba(99, 102, 241, 0.15);
-    color: #a5b4fc;
-    padding: 0.25rem 0.6rem;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.7rem;
-}
-
-.toc-progress::before {
-    font-variant-numeric: tabular-nums;
-    content: counter(progress) "%";
-}
-
-#toc-popover {
-    flex-direction: column-reverse;
-    position-anchor: --toc-opener;
-    transition-property: display, overlay, width, height;
-    transition-duration: var(--toc-speed);
-    transition-behavior: allow-discrete;
-    transition-timing-function: var(--toc-ease);
-    color: #e2e8f0;
-    margin: unset;
-    inset: unset;
-    bottom: 1.5rem;
-    left: 50%;
-    translate: -50% 0;
-    width: var(--toc-trigger-width);
-    height: var(--toc-trigger-height);
-    z-index: 50;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    overflow: visible;
-    interpolate-size: allow-keywords;
-}
-
-#toc-popover:popover-open {
-    display: flex;
-    width: var(--toc-content-width, fit-content);
-    height: var(--toc-content-height, fit-content);
-}
-
-@starting-style {
-    #toc-popover:popover-open {
-        width: var(--toc-trigger-width);
-        height: var(--toc-trigger-height);
-    }
-}
-
-.toc-contents {
-    display: flex;
-    overflow: hidden;
-    height: 100%;
-    width: 100%;
-    flex-direction: column-reverse;
-    border-radius: 1.25rem;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(10, 10, 12, 0.92);
-    backdrop-filter: blur(12px);
-    padding: 0 6px;
-    transition: padding var(--toc-speed);
-    transform: translate3d(0, 0, 0);
-}
-
-#toc-popover:popover-open .toc-contents {
-    padding: 1rem;
-}
-
-@starting-style {
-    #toc-popover:popover-open .toc-contents {
-        padding: 0 6px;
-    }
-}
-
-#toc-popover .toc-trigger-details {
-    min-height: 44px;
-    flex-basis: 44px;
-}
-
-#toc-popover button {
-    background: transparent;
-    border: none;
-    padding: 0;
-    color: inherit;
-    cursor: pointer;
-}
-
-#toc-popover ol {
-    padding: 0.5rem 0.75rem;
-    display: flex;
-    width: max-content;
-    max-width: min(85vw, 30rem);
-    flex-direction: column;
-    filter: blur(4px);
-    opacity: 0;
-    transition: filter var(--toc-speed), opacity var(--toc-speed);
-    transition-timing-function: var(--toc-ease);
-}
-
-#toc-popover:popover-open ol {
-    filter: blur(0px);
-    opacity: 1;
-}
-
-@starting-style {
-    #toc-popover:popover-open ol {
-        filter: blur(4px);
-        opacity: 0;
-    }
-}
-
-#toc-popover ol a {
-    color: #94a3b8;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding-block: 0.5rem;
-    text-decoration: none;
-    display: inline-block;
-    flex: 1;
-    min-width: 0;
-    transition: color 0.2s;
-}
-
-#toc-popover ol a:hover,
-#toc-popover ol a:focus-visible {
-    color: #fff;
-}
-
-#toc-popover::backdrop {
-    transition-property: overlay, display, opacity;
-    transition-duration: var(--toc-speed);
-    transition-behavior: allow-discrete;
-    transition-timing-function: var(--toc-ease);
-    background: hsl(0 0% 0% / 0.4);
-    opacity: 0;
-    backdrop-filter: blur(8px);
-    mask: linear-gradient(180deg, #0000 0%, #fff 100%);
-}
-
-#toc-popover:popover-open::backdrop {
-    opacity: 1;
-}
-
-@starting-style {
-    #toc-popover:popover-open::backdrop {
-        opacity: 0;
+    @media (prefers-reduced-motion: reduce) {
+        .article-body :target {
+            animation: none;
+        }
     }
 }

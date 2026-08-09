@@ -9,10 +9,39 @@ on:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # Deploy only for successful CI Build runs that came from a push to main,
+    # or when triggered manually. Prevents PR builds (which now pass) from
+    # deploying to production.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-latest
 
     steps:
+      # Checkout so the repo's docker-compose.yml is available to scp.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Make sure the deploy directory and its bind-mount subdirs exist.
+      - name: Ensure deploy directories exist
+        uses: appleboy/ssh-action@v0.1.6
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}  # Default is 22 if not set
+          script: |
+            mkdir -p /home/deploy/blog/data /home/deploy/blog/media /home/deploy/blog/logs /home/deploy/blog/keys
+
+      # Keep the server's compose file in sync with the repo automatically.
+      - name: Copy docker-compose.yml to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          source: "docker-compose.yml"
+          target: "/home/deploy/blog"
+
       - name: Deploy to VPS via SSH
         uses: appleboy/ssh-action@v0.1.6
         with:
@@ -21,12 +50,11 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}  # Default is 22 if not set
           script: |
+            cd /home/deploy/blog
+
             echo "Stopping and removing the old container (if running)..."
             docker stop blog || true
             docker rm -v blog || true
-
-            echo "Changing directory to /home/blog..."
-            cd /home/blog
 
             echo "Pulling the latest image..."
             docker-compose pull

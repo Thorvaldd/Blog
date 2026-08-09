@@ -1,5 +1,6 @@
-﻿@using Blog.Helper
+@using Blog.Helper
 @using Umbraco.Cms.Web.Common.PublishedModels;
+@using Umbraco.Cms.Core.Models
 @inherits UmbracoViewPage<Home>
 @{
     Layout = "master.cshtml";
@@ -12,47 +13,72 @@
         .ToList() ?? [];
 
     var posts = Model.ArticlesHighlight!.OfType<ArticlesItem>().OrderByDescending(x => x.CreateDate).ToList();
+    var featured = posts.FirstOrDefault();
+    var rest = posts.Skip(1).ToList();
+
+    // Portrait for the intro comes from the About page (neutral placeholder otherwise).
+    var about = Umbraco.GetPageByAlias("about") as About;
+    var portrait = about?.Value<MediaWithCrops>("authorPhoto") ?? about?.AboutImagesList?.FirstOrDefault();
 }
 
-<!-- Hero Section -->
-<section class="max-w-4xl mx-auto text-center mb-32">
-    <h1 class="text-5xl md:text-7xl font-extrabold mb-8 tracking-tight leading-tight">
-        <span class="text-gradient">@Model.HeroText</span>
-    </h1>
-    <p class="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto font-light leading-relaxed">
-        A technical exploration of .NET internals, modern design patterns, and the relentless pursuit of clean, scalable code.
-    </p>
-</section>
+<div class="mx-auto w-full max-w-[1080px] px-[18px] md:px-10 pb-4">
 
-<!-- Dynamic Filter & Search -->
-<section class="max-w-6xl mx-auto mb-12 flex flex-col md:flex-row justify-between items-end gap-6">
-    <div class="space-y-4">
-        <div class="flex flex-wrap gap-4 border-b border-white/5 pb-2">
-            <button data-filter="" class="filter-tab text-white border-b-2 border-indigo-500 pb-2 px-1 font-semibold transition-colors">Latest Articles</button>
-            @foreach (var cat in categories)
+    <!-- Intro -->
+    <section class="label-grid items-start py-10 md:py-11 border-b border-hairline">
+        <div class="mb-4 md:mb-0">
+            <div class="w-[104px] aspect-[4/5] overflow-hidden bg-[#efe9de]">
+                @if (portrait != null)
+                {
+                    <img src="@portrait.Url()" alt="" class="w-full h-full object-cover">
+                }
+            </div>
+        </div>
+        <div>
+            <h1 class="font-serif font-normal text-[32px] md:text-[42px] leading-[1.12] tracking-[-.015em] text-ink max-w-[15em]" style="text-wrap:pretty">@Model.HeroText</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.HeaderText))
             {
-                <button data-filter="@cat.ArticleCategoryName" class="filter-tab text-slate-500 hover:text-slate-300 pb-2 px-1 transition-colors">@cat.ArticleCategoryName</button>
+                <p class="mt-4 font-sans text-[16px] md:text-[17px] leading-[1.6] text-muted max-w-[42em]" style="text-wrap:pretty">@Model.HeaderText</p>
             }
         </div>
-    </div>
-    <div class="relative w-full md:w-64">
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">@Icons.Render("search", "w-4 h-4")</span>
-        <input type="text" id="article-search" placeholder="Search archive..." class="w-full bg-white/5 border border-white/10 rounded-lg py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-indigo-500/50 transition-all">
-    </div>
-</section>
+    </section>
 
-<!-- Articles Grid -->
-<section id="article-grid" class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-32">
-    @for (var i = 0; i < posts.Count; i++)
-    {
-        ViewData["CardIndex"] = i;
-        @await Html.PartialAsync("_BlogPostItem", posts[i], ViewData)
-    }
-</section>
+    <!-- Filter -->
+    <section class="label-grid items-baseline pt-5 pb-4">
+        <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-2 md:mb-0">Filter</div>
+        <div class="flex gap-x-6 gap-y-2 flex-wrap font-sans text-[12px] tracking-[.06em] uppercase">
+            <button type="button" data-filter="" class="filter-tab text-ink border-b-2 border-accent pb-1">All</button>
+            @foreach (var cat in categories)
+            {
+                <button type="button" data-filter="@cat.ArticleCategoryName" class="filter-tab text-label hover:text-ink pb-1 transition-colors">@cat.ArticleCategoryName</button>
+            }
+        </div>
+    </section>
 
-<!-- Empty state for filter/search -->
-<section id="no-results" class="hidden max-w-6xl mx-auto mb-32">
-    <div class="glass rounded-2xl p-12 text-center">
-        <p class="text-slate-400 font-light">Nothing matches that filter. <span class="font-mono text-xs text-slate-500">// try another query</span></p>
-    </div>
-</section>
+    <!-- Post list: featured + 2-up grid -->
+    <section id="article-grid">
+        @if (featured != null)
+        {
+            ViewData["Variant"] = "featured";
+            @await Html.PartialAsync("_BlogPostItem", featured, ViewData)
+        }
+        @if (rest.Count > 0)
+        {
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-7">
+                @{
+                    ViewData["Variant"] = "grid";
+                }
+                @foreach (var post in rest)
+                {
+                    @await Html.PartialAsync("_BlogPostItem", post, ViewData)
+                }
+            </div>
+        }
+    </section>
+
+    <!-- Empty state for filter -->
+    <section id="no-results" class="hidden py-16">
+        <p class="font-sans text-muted">Nothing matches that filter. <span class="font-mono text-[12px] text-label">// try another</span></p>
+    </section>
+
+    @await Html.PartialAsync("_NewsletterStrip", Model)
+</div>

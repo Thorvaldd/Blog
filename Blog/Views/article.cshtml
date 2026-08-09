@@ -1,5 +1,6 @@
-﻿@using System.Globalization
+@using System.Globalization
 @using Blog.Helper
+@using Umbraco.Cms.Core.Models
 @using Umbraco.Cms.Core.Models.Blocks
 @using Umbraco.Cms.Web.Common.PublishedModels;
 @inherits UmbracoViewPage<ArticlesItem>
@@ -7,13 +8,30 @@
     Layout = "master.cshtml";
 
     ViewData["Title"] = Model.Title;
+    ViewData["ShowProgress"] = true;
 
     var tocItems = Model.Content!
         .Where(x => x.Settings is ITocEntry { IsEnabled: true })
         .Select(x => x.Settings as ITocEntry)
         .ToList();
+    var hasToc = tocItems.Count > 0;
+    var minTocLevel = hasToc ? tocItems.Min(t => t!.TocLevel) : 0;
 
     var categories = (Model.Category ?? []).OfType<ArticleCategory>().Select(x => x.ArticleCategoryName).ToList();
+    var primaryCategory = categories.FirstOrDefault();
+
+    var archivePage = Umbraco.GetPageByAlias("articlesMain");
+    var archiveUrl = archivePage?.Url() ?? "/";
+    string Slugify(string? s) => (s ?? "").Replace(" ", "").ToLowerInvariant();
+
+    var related = (Model.RelatedArticles ?? []).OfType<ArticlesItem>().ToList();
+
+    // Author (from authorInfo composition; neutral placeholders when empty).
+    var authorName = Model.Value<string>("authorName");
+    var authorRole = Model.Value<string>("authorRole");
+    var authorBio = Model.Value<string>("authorBio");
+    var authorPhoto = Model.Value<MediaWithCrops>("authorPhoto");
+    var hasAuthor = !string.IsNullOrWhiteSpace(authorName) || !string.IsNullOrWhiteSpace(authorBio);
 }
 
 @section metatags
@@ -29,174 +47,186 @@
     <meta content="@Model.Description" name="description">
 }
 
-@if (tocItems.Count > 0)
-{
-    @await Html.PartialAsync("TOC", tocItems)
-}
+<div class="mx-auto w-full max-w-[1080px] px-[18px] md:px-10 pb-4">
 
-<!-- Article Header -->
-<header class="max-w-3xl mx-auto mb-16">
-    <div class="flex flex-wrap items-center gap-3 mb-8">
-        @foreach (var category in categories)
-        {
-            <span class="px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-bold tracking-widest uppercase">@category</span>
-        }
-        <span class="text-slate-500 text-xs font-mono">• @Model.ReadTime Min Read</span>
-    </div>
-
-    <h1 class="text-4xl md:text-6xl font-extrabold mb-8 tracking-tight leading-[1.1] text-gradient">
-        @Model.Title
-    </h1>
-
-    <div class="flex items-center justify-between py-8 border-y border-white/5">
-        <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full border border-white/10 accent-gradient flex items-center justify-center text-white font-extrabold text-lg" aria-hidden="true">B</div>
-            <div>
-                <div class="text-sm font-bold text-white">BohdanL</div>
-                <div class="text-xs text-slate-500 font-mono italic">Software Engineer</div>
-            </div>
+    <!-- Meta + title -->
+    <header class="label-grid items-start pt-10 md:pt-11">
+        <div class="font-mono text-[12px] leading-[1.7] tracking-[.08em] uppercase text-label mb-4 md:mb-0">
+            @if (primaryCategory != null)
+            {
+                <div class="text-accent-strong">@primaryCategory</div>
+            }
+            <div><time datetime="@Model.CreateDate.ToString("yyyy-MM-dd")">@Model.CreateDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</time></div>
+            <div class="text-[#b3aca1]">@Model.ReadTime min read</div>
         </div>
-        <div class="flex gap-2">
-            <span class="text-xs text-slate-400">@Model.CreateDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture)</span>
+        <div>
+            <h1 class="font-serif font-medium text-[32px] md:text-[46px] leading-[1.1] tracking-[-.02em] text-ink max-w-[16em]" style="text-wrap:pretty">@Model.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="mt-5 font-sans text-[18px] md:text-[20px] leading-[1.55] text-muted max-w-[38em]" style="text-wrap:pretty">@Model.Description</p>
+            }
         </div>
-    </div>
-</header>
+    </header>
 
-<!-- Featured Image -->
-<div class="max-w-5xl mx-auto mb-16">
-    <div class="relative aspect-[21/9] rounded-3xl overflow-hidden border border-white/10">
-        <img src="@Model.HeroImage!.Url()" alt="@Model.Title" class="w-full h-full object-cover">
-        <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-    </div>
-</div>
-
-<!-- Content -->
-<article class="max-w-3xl mx-auto">
-
-    @if (tocItems.Count > 0)
+    <!-- Hero image (21:9, full content width, square, no scrim) -->
+    @if (Model.HeroImage != null)
     {
-        <!-- Static TOC fallback (shown when the floating popover isn't supported) -->
-        <div id="light-toc" class="glass rounded-2xl p-6 mb-12">
-            <div id="toc_list" class="flex items-center justify-between cursor-pointer font-mono text-xs font-bold tracking-widest uppercase text-slate-400"
-                 onclick="var t = document.getElementById('toc'); t.style.display = t.style.display === 'none' ? 'block' : 'none';" role="button" tabindex="0">
-                <span class="flex items-center gap-2">@Icons.Render("list", "w-4 h-4 text-indigo-400") Table of Contents</span>
-                @Icons.Render("chevrons-up-down", "w-4 h-4")
-            </div>
-            <div id="toc" class="mt-4">
-                <ol class="toc-list grid gap-1">
+        <div class="mt-9 aspect-[21/9] overflow-hidden bg-[#efe9de]">
+            <img src="@Model.HeroImage.Url()" alt="@Model.Title" class="w-full h-full object-cover">
+        </div>
+    }
+
+    <!-- TOC rail + body -->
+    <div class="@(hasToc ? "label-grid" : "flex justify-center") items-start pt-10 md:pt-11">
+        @if (hasToc)
+        {
+            <aside class="hidden lg:block sticky top-6">
+                <a href="@archiveUrl" class="font-mono text-[11px] tracking-[.1em] uppercase text-label hover:text-ink transition-colors">← All writing</a>
+                <div class="mt-6 font-mono text-[11px] tracking-[.12em] uppercase text-label">On this page</div>
+                <nav id="toc-rail" class="toc-rail flex flex-col gap-2.5 mt-3.5 font-sans text-[14px] leading-[1.35] border-l border-hairline pl-3.5" aria-label="Table of contents">
                     @foreach (var tocEntry in tocItems)
                     {
-                        <li>
-                            <a href="#@tocEntry!.TocAnchor" class="text-slate-400 hover:text-white transition-colors inline-block py-1">@tocEntry.TocText</a>
-                        </li>
+                        <a href="#@tocEntry!.TocAnchor" style="padding-left:@(Math.Max(tocEntry.TocLevel - minTocLevel, 0) * 12)px">@tocEntry.TocText</a>
                     }
-                </ol>
-            </div>
-        </div>
-    }
+                </nav>
+            </aside>
+        }
 
-    <div class="article-body rich-text">
-        <p class="text-xl text-slate-200">@Model.Description</p>
-
-        <h2>@Model.BodyTitle</h2>
-        <p>@Model.BodyDescription</p>
-
-        @{
-            foreach (var item in Model.Content!)
+        <div class="@(hasToc ? "" : "w-full max-w-[38em]")">
+            @if (hasToc)
             {
-                var content = item.Content;
-                var alias = content.ContentType.Alias;
-                var partialName = char.ToUpper(alias[0]) + alias.Substring(1);
+                <!-- Mobile TOC disclosure -->
+                <div id="light-toc" class="lg:hidden border border-hairline mb-8">
+                    <button id="toc_list" type="button" class="w-full flex items-center justify-between px-4 py-3 min-h-[44px] font-mono text-[11px] tracking-[.08em] uppercase text-muted" aria-expanded="false" aria-controls="toc">
+                        <span>On this page</span>
+                        <span aria-hidden="true">▾</span>
+                    </button>
+                    <nav id="toc" class="hidden px-4 pb-4 flex-col gap-2.5 font-sans text-[14px]" aria-label="Table of contents">
+                        @foreach (var tocEntry in tocItems)
+                        {
+                            <a href="#@tocEntry!.TocAnchor" class="block py-1 text-muted hover:text-ink" style="padding-left:@(Math.Max(tocEntry.TocLevel - minTocLevel, 0) * 12)px">@tocEntry.TocText</a>
+                        }
+                    </nav>
+                </div>
+            }
 
-                @await Html.PartialAsync("/Views/Shared/ArticleComponents/" + partialName + ".cshtml", item)
-
-                if (item is BlockGridItem<CodeBlockContent, CodeBlockContentSettings>)
+            <div class="article-body rich-text max-w-[38em]">
+                @if (!string.IsNullOrWhiteSpace(Model.BodyTitle))
                 {
-                    if (!Context.Items.TryGetValue("CodeHighlightInitialized", out var _))
+                    <h2>@Model.BodyTitle</h2>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.BodyDescription))
+                {
+                    <p>@Model.BodyDescription</p>
+                }
+
+                @{
+                    foreach (var item in Model.Content!)
                     {
-                        @section HeadContent {
-                            <script src="https://unpkg.com/@@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-                            <script src="https://unpkg.com/@@highlightjs/cdn-assets@11.9.0/languages/csharp.min.js"></script>
-                            <script src="https://unpkg.com/@@highlightjs/cdn-assets@11.9.0/languages/clojure.min.js"></script>
-                            <script src="https://cdn.jsdelivr.net/npm/highlightjs-line-numbers.js/dist/highlightjs-line-numbers.min.js"></script>
-                        }
+                        var content = item.Content;
+                        var alias = content.ContentType.Alias;
+                        var partialName = char.ToUpper(alias[0]) + alias.Substring(1);
 
-                        @section Scripts {
-                            <script>hljs.highlightAll();</script>
-                            <script>hljs.initLineNumbersOnLoad();</script>
-                        }
+                        @await Html.PartialAsync("/Views/Shared/ArticleComponents/" + partialName + ".cshtml", item)
 
-                        Context.Items["CodeHighlightInitialized"] = true;
+                        if (item is BlockGridItem<CodeBlockContent, CodeBlockContentSettings>)
+                        {
+                            if (!Context.Items.TryGetValue("CodeHighlightInitialized", out var _))
+                            {
+                                @section HeadContent {
+                                    <script src="https://unpkg.com/@@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+                                    <script src="https://unpkg.com/@@highlightjs/cdn-assets@11.9.0/languages/csharp.min.js"></script>
+                                    <script src="https://unpkg.com/@@highlightjs/cdn-assets@11.9.0/languages/clojure.min.js"></script>
+                                    <script src="https://cdn.jsdelivr.net/npm/highlightjs-line-numbers.js/dist/highlightjs-line-numbers.min.js"></script>
+                                }
+
+                                @section Scripts {
+                                    <script>hljs.highlightAll();</script>
+                                    <script>hljs.initLineNumbersOnLoad();</script>
+                                }
+
+                                Context.Items["CodeHighlightInitialized"] = true;
+                            }
+                        }
                     }
                 }
-            }
-        }
-    </div>
+            </div>
 
-    <!-- Tags -->
-    @if (categories.Count > 0)
-    {
-        <div class="mt-20 pt-10 border-t border-white/10 flex flex-wrap items-center gap-3">
-            <span class="text-xs font-mono text-slate-500 uppercase tracking-widest">Tags:</span>
-            @foreach (var category in categories)
-            {
-                <span class="px-3 py-1 bg-white/5 rounded-md text-xs hover:bg-white/10 transition-colors">#@category!.Replace(" ", "").ToLowerInvariant()</span>
-            }
-        </div>
-    }
-</article>
+            <div class="max-w-[38em]">
+                @* Tags *@
+                @if (categories.Count > 0)
+                {
+                    <div class="flex flex-wrap items-center gap-3 mt-11 pt-5 border-t border-hairline">
+                        <span class="font-mono text-[11px] tracking-[.12em] uppercase text-label">Tags</span>
+                        @foreach (var category in categories)
+                        {
+                            <a href="@archiveUrl?tag=@Slugify(category)" class="border border-hairline px-2.5 py-1.5 font-mono text-[12px] text-muted hover:text-ink hover:border-ink transition-colors">#@Slugify(category)</a>
+                        }
+                    </div>
+                }
 
-<!-- Author Bio Section -->
-<section class="max-w-3xl mx-auto mt-20">
-    <div class="glass p-8 rounded-3xl flex flex-col md:flex-row items-center gap-8 border-indigo-500/20">
-        <div class="w-24 h-24 rounded-2xl accent-gradient flex items-center justify-center text-white font-extrabold text-4xl shrink-0" aria-hidden="true">B</div>
-        <div class="text-center md:text-left">
-            <h3 class="text-xl font-bold text-white mb-2">Written by BohdanL</h3>
-            <p class="text-slate-400 text-sm leading-relaxed mb-4">
-                Writing code with a bit of philosophy. Passionate about .NET, distributed systems, and clean architecture. When not diving into IL code, I'm usually exploring the Carpathian mountains or contributing to open source.
-            </p>
-            <div class="flex justify-center md:justify-start gap-4">
-                <a href="https://github.com/Forevka" target="_blank" rel="noopener" class="flex items-center gap-2 text-indigo-400 text-xs font-bold hover:text-indigo-300 transition-colors">
-                    @Icons.Render("github", "w-4 h-4") Follow on GitHub
-                </a>
+                @* Author bio *@
+                @if (hasAuthor)
+                {
+                    <div class="flex gap-5 items-start mt-8 p-6 border border-hairline bg-authorbg">
+                        @if (authorPhoto != null)
+                        {
+                            <img src="@authorPhoto.Url()" alt="@authorName" class="w-16 h-16 object-cover shrink-0">
+                        }
+                        <div>
+                            <div class="font-mono text-[12px] tracking-[.1em] uppercase text-label">Written by</div>
+                            <div class="mt-2 font-sans text-[17px] leading-[1.55] text-bodyink max-w-[34em]" style="text-wrap:pretty">
+                                @if (!string.IsNullOrWhiteSpace(authorName))
+                                {
+                                    <span class="font-semibold text-ink">@authorName</span>
+                                    @if (!string.IsNullOrWhiteSpace(authorRole))
+                                    {
+                                        <span class="text-muted"> — @authorRole</span>
+                                    }
+                                    <br />
+                                }
+                                @authorBio
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @* Comments *@
+                <div class="mt-8">
+                    <script src="https://giscus.app/client.js"
+                            data-repo="Forevka/blog"
+                            data-repo-id="R_kgDON3w66g"
+                            data-category="Comments"
+                            data-category-id="DIC_kwDON3w66s4CoYd3"
+                            data-mapping="og:title"
+                            data-strict="0"
+                            data-reactions-enabled="1"
+                            data-emit-metadata="0"
+                            data-input-position="top"
+                            data-theme="light"
+                            data-lang="en"
+                            crossorigin="anonymous"
+                            async>
+                    </script>
+                </div>
             </div>
         </div>
     </div>
-</section>
 
-<!-- Comments -->
-<section class="max-w-3xl mx-auto mt-20">
-    <script src="https://giscus.app/client.js"
-            data-repo="Forevka/blog"
-            data-repo-id="R_kgDON3w66g"
-            data-category="Comments"
-            data-category-id="DIC_kwDON3w66s4CoYd3"
-            data-mapping="og:title"
-            data-strict="0"
-            data-reactions-enabled="1"
-            data-emit-metadata="0"
-            data-input-position="top"
-            data-theme="transparent_dark"
-            data-lang="en"
-            crossorigin="anonymous"
-            async>
-    </script>
-</section>
-
-@if (Model.RelatedArticles != null && Model.RelatedArticles.Any())
-{
-    <!-- Related Posts Section -->
-    <section class="max-w-6xl mx-auto mt-32">
-        <h2 class="text-3xl font-bold mb-12">Read also</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            @{
-                var relatedIndex = 0;
-            }
-            @foreach (var related in Model.RelatedArticles.OfType<ArticlesItem>())
-            {
-                ViewData["CardIndex"] = relatedIndex++;
-                @await Html.PartialAsync("_BlogPostItem", related, ViewData)
-            }
-        </div>
-    </section>
-}
+    <!-- Read also -->
+    @if (related.Count > 0)
+    {
+        <section class="mt-14 pt-7 border-t-2 border-ink">
+            <h2 class="font-serif font-medium text-[26px] leading-[1.2] text-ink mb-6">Read also</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                @{
+                    ViewData["Variant"] = "grid";
+                }
+                @foreach (var rel in related)
+                {
+                    @await Html.PartialAsync("_BlogPostItem", rel, ViewData)
+                }
+            </div>
+        </section>
+    }
+</div>

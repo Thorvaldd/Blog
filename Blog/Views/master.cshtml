@@ -1,10 +1,31 @@
-﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using System.Text.Json
+@using Umbraco.Cms.Web.Common.PublishedModels
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
 @{
     Layout = null;
+
+    var showProgress = ViewData["ShowProgress"] as bool? ?? false;
+
+    // Search index: every article, so the overlay works from any page.
+    var allArticles = Umbraco.ContentAtRoot()
+        .SelectMany(x => x.DescendantsOrSelf())
+        .OfType<ArticlesItem>()
+        .DistinctBy(x => x.Id)
+        .OrderByDescending(x => x.CreateDate)
+        .ToList();
+
+    var searchIndex = allArticles.Select(a => new
+    {
+        title = a.Title,
+        description = a.Description,
+        url = a.Url(),
+        categories = (a.Category ?? []).OfType<ArticleCategory>().Select(c => c.ArticleCategoryName).ToArray(),
+    });
+    var searchIndexJson = JsonSerializer.Serialize(searchIndex);
 }
 
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-3YGYX48ND7"></script>
@@ -42,33 +63,54 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
 
     @await RenderSectionAsync("HeadContent", required: false)
 </head>
-<body class="selection:bg-indigo-500/30 overflow-x-hidden">
+<body class="overflow-x-hidden">
 
-    <div class="reading-progress" id="progress-bar"></div>
-
-    <!-- Background Elements -->
-    <div class="blob top-[-10%] right-[-10%]"></div>
-    <div class="blob bottom-[-10%] left-[-10%] opacity-50"></div>
+    @if (showProgress)
+    {
+        <div class="reading-progress" id="progress-bar"></div>
+    }
 
     @await Html.PartialAsync("_Nav")
 
-    <main class="pt-32 pb-20 px-6">
+    <main>
         @RenderBody()
 
         @await Html.PartialAsync("_SupportUkraineBanner")
-
-        @await Html.PartialAsync("_SubscribeCTA")
     </main>
 
     @await Html.PartialAsync("_Footer")
 
     @await Html.PartialAsync("ScrollToTop")
+
+    <!-- Search overlay (screen 04) -->
+    <div id="search-overlay" class="hidden fixed inset-0 z-[200]" aria-hidden="true">
+        <div id="search-backdrop" class="absolute inset-0" style="background:rgba(28,26,23,.55)"></div>
+        <div class="relative mx-auto w-full max-w-[640px] px-[18px] md:px-6 pt-[12vh]">
+            <div class="bg-paper border border-hairline p-6 md:p-8" role="dialog" aria-modal="true" aria-label="Search articles">
+                <div class="flex items-center gap-3 border-b-2 border-ink pb-3">
+                    <span class="text-label text-lg" aria-hidden="true">⌕</span>
+                    <input id="search-input" type="text" autocomplete="off" spellcheck="false"
+                           placeholder="Search writing…"
+                           class="flex-1 bg-transparent outline-none text-ink text-xl md:text-[22px] placeholder:text-label"
+                           aria-label="Search query">
+                    <button id="search-close" type="button" aria-label="Close search"
+                            class="border border-hairline px-2 py-1 font-mono text-[11px] text-label uppercase">esc</button>
+                </div>
+                <div id="search-status" class="mt-4 font-mono text-[11px] tracking-[.12em] uppercase text-label"></div>
+                <div id="search-results" class="mt-4 flex flex-col gap-5 max-h-[52vh] overflow-y-auto"></div>
+                <div class="mt-6 pt-4 border-t border-hairline flex flex-wrap gap-4 font-mono text-[11px] tracking-[.06em] uppercase text-label">
+                    <span>↑↓ navigate</span><span>↵ open</span><span>⌘K anywhere</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script type="application/json" id="search-index">@Html.Raw(searchIndexJson)</script>
 
     <script src="~/js/site.js" asp-append-version="true" defer></script>
 
