@@ -1,0 +1,9 @@
+**/bin
+**/obj
+tools/tailwind
+**/.git
+**/.svn
+**/.vs
+**/*.md
+**/*.user
+**/*.suo

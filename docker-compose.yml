@@ -1,0 +1,19 @@
+services:
+
+  blog:
+    restart: always
+    container_name: blog
+    image: thorvaldd/blog:latest
+    user: root
+    ports:
+      - 1450:80
+      - 1451:443
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_HTTPS_PORT=https://+:443
+      - ASPNETCORE_URLS=http://+:80
+      - KEYS_PATH=/keys
+    volumes:
+      - /home/docker/Blog/media:/app/wwwroot/media
+      - /home/docker/Blog/Logs:/app/umbraco/Logs
+      - /home/docker/Blog/keys:/keys

@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CompressionEnabled>false</CompressionEnabled> <!-- Disable compression. E.g. for umbraco backoffice files. These files should be precompressed by node and not let dotnet handle it -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.7" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="5.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.2" />
+    <PackageReference Include="Umbraco.Cms" Version="17.3.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Opt-in to app-local ICU to ensure consistent globalization APIs across different platforms -->
+    <PackageReference Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
+    <PackageReference Include="Umbraco.Community.BlockPreview" Version="5.3.2" />
+    <PackageReference Include="uSync" Version="17.3.1" />
+    <PackageReference Include="uSync.Exporter" Version="17.3.1" />
+    <PackageReference Include="uSync.Publisher" Version="17.3.1" />
+    <PackageReference Include="uSync.Snapshots" Version="17.3.1" />
+    <RuntimeHostConfigurationOption Include="System.Globalization.AppLocalIcu" Value="72.1.0.3" Condition="$(RuntimeIdentifier.StartsWith('linux')) or $(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and !$([MSBuild]::IsOSPlatform('osx')))" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Razor files are needed for the backoffice to work correctly -->
+    <CopyRazorGenerateFilesToPublishDirectory>true</CopyRazorGenerateFilesToPublishDirectory>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Remove RazorCompileOnBuild and RazorCompileOnPublish when not using ModelsMode InMemoryAuto -->
+    <RazorCompileOnBuild>false</RazorCompileOnBuild>
+    <RazorCompileOnPublish>false</RazorCompileOnPublish>
+  </PropertyGroup>
+
+  <!-- Tailwind CSS (standalone CLI, no npm). Pinned to v3.4.x to match the design mockups (Play CDN = v3.4). -->
+  <PropertyGroup>
+    <TailwindVersion>3.4.17</TailwindVersion>
+    <TailwindDir>$(MSBuildProjectDirectory)/../tools/tailwind</TailwindDir>
+    <TailwindExeName Condition="$([MSBuild]::IsOSPlatform('Windows'))">tailwindcss-windows-x64.exe</TailwindExeName>
+    <TailwindExeName Condition="$([MSBuild]::IsOSPlatform('Linux'))">tailwindcss-linux-x64</TailwindExeName>
+    <TailwindExeName Condition="$([MSBuild]::IsOSPlatform('OSX'))">tailwindcss-macos-arm64</TailwindExeName>
+    <TailwindExe>$(TailwindDir)/$(TailwindExeName)</TailwindExe>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TailwindInputs Include="Styles\**\*.css;tailwind.config.js;Views\**\*.cshtml;wwwroot\js\**\*.js" />
+  </ItemGroup>
+
+  <Target Name="EnsureTailwindCli" Condition="!Exists('$(TailwindExe)')">
+    <MakeDir Directories="$(TailwindDir)" />
+    <DownloadFile SourceUrl="https://github.com/tailwindlabs/tailwindcss/releases/download/v$(TailwindVersion)/$(TailwindExeName)" DestinationFolder="$(TailwindDir)" Retries="3" />
+    <Exec Condition="!$([MSBuild]::IsOSPlatform('Windows'))" Command="chmod +x &quot;$(TailwindExe)&quot;" />
+  </Target>
+
+  <Target Name="TailwindBuild" DependsOnTargets="EnsureTailwindCli" BeforeTargets="AssignTargetPaths" Inputs="@(TailwindInputs)" Outputs="wwwroot/css/app.css">
+    <!-- Forward slashes only: this command runs through /bin/sh on Linux (Docker publish), where backslashes are not path separators -->
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(TailwindExe)&quot; -c tailwind.config.js -i Styles/input.css -o wwwroot/css/app.css --minify" />
+  </Target>
+
+</Project>

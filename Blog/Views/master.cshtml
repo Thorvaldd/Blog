@@ -1,0 +1,77 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-3YGYX48ND7"></script>
+    <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+
+            gtag('config', 'G-3YGYX48ND7');
+        </script>
+
+    @if (IsSectionDefined("metatags"))
+    {
+        @await RenderSectionAsync("metatags", false)
+    }
+    else
+    {
+        <meta content="" property="twitter:image">
+        <meta content="Writing code with a bit of philosophy" property="twitter:description">
+        <meta content="Forevka · Personal blog" property="twitter:title">
+
+        <meta content="" property="og:image">
+        <meta content="Writing code with a bit of philosophy" property="og:description">
+        <meta content="Forevka · Personal blog" property="og:title">
+
+        <meta content="Writing code with a bit of philosophy" name="description">
+    }
+
+    <meta content="summary_large_image" name="twitter:card">
+    <meta property="og:type" content="website">
+
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Forevka</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+
+    @await RenderSectionAsync("HeadContent", required: false)
+</head>
+<body class="selection:bg-indigo-500/30 overflow-x-hidden">
+
+    <div class="reading-progress" id="progress-bar"></div>
+
+    <!-- Background Elements -->
+    <div class="blob top-[-10%] right-[-10%]"></div>
+    <div class="blob bottom-[-10%] left-[-10%] opacity-50"></div>
+
+    @await Html.PartialAsync("_Nav")
+
+    <main class="pt-32 pb-20 px-6">
+        @RenderBody()
+
+        @await Html.PartialAsync("_SupportUkraineBanner")
+
+        @await Html.PartialAsync("_SubscribeCTA")
+    </main>
+
+    @await Html.PartialAsync("_Footer")
+
+    @await Html.PartialAsync("ScrollToTop")
+
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
