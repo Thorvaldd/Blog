@@ -14,6 +14,9 @@ services:
       - ASPNETCORE_URLS=http://+:80
       - KEYS_PATH=/keys
     volumes:
+      # Persist the SQLite database across redeploys (the container is recreated
+      # with `docker rm -v` on deploy, which would otherwise drop it).
+      - /home/docker/Blog/Data:/app/umbraco/Data
       - /home/docker/Blog/media:/app/wwwroot/media
       - /home/docker/Blog/Logs:/app/umbraco/Logs
       - /home/docker/Blog/keys:/keys
