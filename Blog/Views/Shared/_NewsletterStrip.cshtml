@@ -1,0 +1,49 @@
+@using Umbraco.Cms.Core.Models.PublishedContent
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage<IPublishedContent>
+@{
+    var actionUrl = Model.Value<string>("newsletterActionUrl");
+
+    // Render nothing unless an endpoint is configured.
+    if (string.IsNullOrWhiteSpace(actionUrl))
+    {
+        return;
+    }
+
+    var heading = Model.Value<string>("newsletterHeading");
+    var blurb = Model.Value<string>("newsletterBlurb");
+    var buttonLabel = Model.Value<string>("newsletterButtonLabel");
+    if (string.IsNullOrWhiteSpace(buttonLabel))
+    {
+        buttonLabel = "Subscribe";
+    }
+    var smallPrint = Model.Value<string>("newsletterSmallPrint");
+    if (string.IsNullOrWhiteSpace(smallPrint))
+    {
+        smallPrint = "No spam · Unsubscribe anytime";
+    }
+}
+
+<section class="label-grid mt-13 md:mt-14 pt-6 border-t-2 border-ink">
+    <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-3 md:mb-0">Newsletter</div>
+    <div>
+        @if (!string.IsNullOrWhiteSpace(heading))
+        {
+            <div class="font-serif text-[22px] md:text-[25px] leading-[1.35] text-ink max-w-[20em]" style="text-wrap:pretty">@heading</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(blurb))
+        {
+            <p class="mt-3 font-sans text-[15px] leading-[1.6] text-muted max-w-[38em]">@blurb</p>
+        }
+        <form id="newsletter-form" method="post" action="@actionUrl" class="flex gap-3 mt-5 flex-wrap max-w-[520px]">
+            <label for="newsletter-email" class="sr-only">Email address</label>
+            <input id="newsletter-email" type="email" name="email" required maxlength="256" placeholder="you@work.com"
+                   class="flex-1 min-w-[200px] bg-transparent border-b-[1.5px] border-ink py-2 px-0.5 font-sans text-[15px] text-ink outline-none placeholder:text-[#a8a199]">
+            <button type="submit"
+                    class="bg-ink text-paper px-6 py-3 font-sans font-semibold text-[12px] tracking-[.08em] uppercase hover:opacity-90 transition-opacity">
+                @buttonLabel
+            </button>
+        </form>
+        <div id="newsletter-status" role="status" aria-live="polite" class="mt-3 font-mono text-[11px] tracking-[.06em] uppercase text-muted min-h-[1em]"></div>
+        <div class="mt-2 font-mono text-[11px] tracking-[.06em] uppercase text-label">@smallPrint</div>
+    </div>
+</section>

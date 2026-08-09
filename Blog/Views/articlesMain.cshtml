@@ -1,10 +1,10 @@
-﻿@using Blog.Helper
+@using Blog.Helper
 @using Umbraco.Cms.Web.Common.PublishedModels;
 @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
 @{
     Layout = "master.cshtml";
 
-    ViewData["Title"] = "Archive";
+    ViewData["Title"] = "Writing";
 
     var categories = (Umbraco.GetPageByAlias("articleCategories") as ArticleCategories)?
         .Descendants()
@@ -12,47 +12,108 @@
         .ToList() ?? [];
 
     var posts = Model.Descendants().OfType<ArticlesItem>().OrderByDescending(x => x.CreateDate).ToList();
+
+    string Slugify(string? s) => (s ?? "").Replace(" ", "").ToLowerInvariant();
+
+    List<string> CatsOf(ArticlesItem a) =>
+        (a.Category ?? []).OfType<ArticleCategory>().Select(c => c.ArticleCategoryName ?? "").ToList();
+
+    var slug = Context.Request.Query["tag"].ToString().Trim().ToLowerInvariant();
+    var activeCategory = categories.FirstOrDefault(c => Slugify(c.ArticleCategoryName) == slug);
+    var hasTag = !string.IsNullOrEmpty(slug) && activeCategory != null; // unknown tag → fall back to full list
+
+    var displayPosts = hasTag
+        ? posts.Where(p => CatsOf(p).Any(c => Slugify(c) == slug)).ToList()
+        : posts;
+
+    int CountFor(ArticleCategory c) => posts.Count(p => CatsOf(p).Any(name => Slugify(name) == Slugify(c.ArticleCategoryName)));
+
+    var basePath = Model.Url();
+    var countLabel = $"{displayPosts.Count} post" + (displayPosts.Count == 1 ? "" : "s");
 }
 
-<!-- Hero Section -->
-<section class="max-w-4xl mx-auto text-center mb-20">
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold mb-6 tracking-widest uppercase">
-        The Archive
-    </div>
-    <h1 class="text-5xl md:text-7xl font-extrabold mb-8 tracking-tight leading-tight">
-        Every <span class="text-gradient">article</span> ever written.
-    </h1>
-</section>
+<div class="mx-auto w-full max-w-[1080px] px-[18px] md:px-10 pb-4">
 
-<!-- Dynamic Filter & Search -->
-<section class="max-w-6xl mx-auto mb-12 flex flex-col md:flex-row justify-between items-end gap-6">
-    <div class="space-y-4">
-        <div class="flex flex-wrap gap-4 border-b border-white/5 pb-2">
-            <button data-filter="" class="filter-tab text-white border-b-2 border-indigo-500 pb-2 px-1 font-semibold transition-colors">All Articles</button>
+    @if (hasTag)
+    {
+        <section class="label-grid items-baseline py-9 md:py-10 border-b border-hairline">
+            <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-3 md:mb-0">Tag</div>
+            <div class="flex justify-between items-baseline gap-6 flex-wrap">
+                <h1 class="font-serif font-medium text-[30px] md:text-[38px] leading-[1.15] tracking-[-.02em] text-ink">#@Slugify(activeCategory!.ArticleCategoryName)</h1>
+                <a href="@basePath" class="font-sans text-[12px] tracking-[.06em] uppercase text-label hover:text-ink transition-colors">Clear filter ×</a>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="label-grid items-baseline py-9 md:py-10 border-b border-hairline">
+            <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-3 md:mb-0">Writing</div>
+            <h1 class="font-serif font-medium text-[30px] md:text-[38px] leading-[1.15] tracking-[-.02em] text-ink">All writing</h1>
+        </section>
+    }
+
+    <!-- Count + chips -->
+    <section class="label-grid items-baseline pt-5 pb-4">
+        <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-2 md:mb-0">@countLabel</div>
+        <div class="flex gap-x-6 gap-y-2 flex-wrap font-sans text-[12px] tracking-[.06em] uppercase overflow-x-auto whitespace-nowrap">
+            @if (hasTag)
+            {
+                <a href="@basePath" class="text-label hover:text-ink pb-1 transition-colors">All</a>
+            }
+            else
+            {
+                <span class="text-ink border-b-2 border-accent pb-1">All</span>
+            }
             @foreach (var cat in categories)
             {
-                <button data-filter="@cat.ArticleCategoryName" class="filter-tab text-slate-500 hover:text-slate-300 pb-2 px-1 transition-colors">@cat.ArticleCategoryName</button>
+                var isActive = hasTag && Slugify(cat.ArticleCategoryName) == slug;
+                if (isActive)
+                {
+                    <span class="text-ink border-b-2 border-accent pb-1">@cat.ArticleCategoryName</span>
+                }
+                else
+                {
+                    <a href="@basePath?tag=@Slugify(cat.ArticleCategoryName)" class="text-label hover:text-ink pb-1 transition-colors">@cat.ArticleCategoryName</a>
+                }
             }
         </div>
-    </div>
-    <div class="relative w-full md:w-64">
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">@Icons.Render("search", "w-4 h-4")</span>
-        <input type="text" id="article-search" placeholder="Search archive..." class="w-full bg-white/5 border border-white/10 rounded-lg py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-indigo-500/50 transition-all">
-    </div>
-</section>
+    </section>
 
-<!-- Articles Grid -->
-<section id="article-grid" class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-32">
-    @for (var i = 0; i < posts.Count; i++)
+    <!-- Card grid -->
+    @if (displayPosts.Count > 0)
     {
-        ViewData["CardIndex"] = i;
-        @await Html.PartialAsync("_BlogPostItem", posts[i], ViewData)
+        <section id="article-grid" class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-hairline pt-7">
+            @{
+                ViewData["Variant"] = "grid";
+            }
+            @foreach (var post in displayPosts)
+            {
+                @await Html.PartialAsync("_BlogPostItem", post, ViewData)
+            }
+        </section>
     }
-</section>
+    else
+    {
+        <section class="border-t border-hairline pt-10 pb-16">
+            <p class="font-sans text-muted">Nothing here yet. <a href="@basePath" class="text-accent-strong underline underline-offset-2">See all writing</a>.</p>
+        </section>
+    }
 
-<!-- Empty state for filter/search -->
-<section id="no-results" class="hidden max-w-6xl mx-auto mb-32">
-    <div class="glass rounded-2xl p-12 text-center">
-        <p class="text-slate-400 font-light">Nothing matches that filter. <span class="font-mono text-xs text-slate-500">// try another query</span></p>
-    </div>
-</section>
+    <!-- Other tags (tag state only) -->
+    @if (hasTag)
+    {
+        var otherTags = categories.Where(c => Slugify(c.ArticleCategoryName) != slug).ToList();
+        if (otherTags.Count > 0)
+        {
+            <section class="label-grid items-baseline mt-11 pt-6 border-t border-hairline">
+                <div class="font-mono text-[11px] tracking-[.12em] uppercase text-label mb-2 md:mb-0">Other tags</div>
+                <div class="flex gap-x-6 gap-y-2 flex-wrap font-sans text-[12px] tracking-[.06em] uppercase">
+                    @foreach (var cat in otherTags)
+                    {
+                        <a href="@basePath?tag=@Slugify(cat.ArticleCategoryName)" class="text-muted hover:text-ink transition-colors">@cat.ArticleCategoryName — @CountFor(cat)</a>
+                    }
+                </div>
+            </section>
+        }
+    }
+</div>

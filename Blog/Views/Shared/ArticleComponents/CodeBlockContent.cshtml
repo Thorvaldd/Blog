@@ -1,7 +1,13 @@
-@using Blog.Helper
 @inherits UmbracoViewPage<Umbraco.Cms.Core.Models.Blocks.BlockGridItem<CodeBlockContent, CodeBlockContentSettings>>
 @{
     Layout = "ArticleComponents/BaseContainer";
+    var lang = Model.Settings?.LanguageName;
 }
 
-<pre class="code-block"><code class="language-@Model.Settings!.LanguageName">@Model.Content.Content</code></pre>
+<div class="code-block">
+    @if (!string.IsNullOrWhiteSpace(lang))
+    {
+        <div class="code-lang">@lang</div>
+    }
+    <pre><code class="language-@lang">@Model.Content.Content</code></pre>
+</div>

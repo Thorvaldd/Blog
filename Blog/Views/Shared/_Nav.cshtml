@@ -5,43 +5,57 @@
 @{
     var home = Model.AncestorOrSelf<Home>()!;
 
-    var contactsPage = Umbraco.GetPageByAlias("contacts");
     var aboutPage = Umbraco.GetPageByAlias("about");
     var archivePage = Umbraco.GetPageByAlias("articlesMain");
-    var pageName = Umbraco.AssignedContentItem;
+    var current = Umbraco.AssignedContentItem;
 
-    var isAbout = pageName.ContentType.Alias == "about";
-    var isContacts = pageName.ContentType.Alias == "contacts";
-    var isArchive = pageName.ContentType.Alias == "articlesMain";
+    var alias = current.ContentType.Alias;
+    var isWriting = alias is "articlesMain" or "articlesItem";
+    var isAbout = alias == "about";
+
+    // Full literal class strings so the Tailwind scanner keeps them.
+    const string linkBase = "inline-flex items-center min-h-[44px] font-sans text-[12px] tracking-[.08em] uppercase transition-colors";
+    string ActiveClass(bool active) => active
+        ? "text-ink border-b-2 border-accent"
+        : "text-navmuted hover:text-ink";
 }
 
-<nav id="site-nav" class="fixed top-0 w-full z-50 px-6 py-4 transition-opacity duration-300">
-    <div class="max-w-6xl mx-auto flex justify-between items-center glass rounded-full px-6 py-3">
-        <a href="@home.Url()" aria-label="Logo" class="text-xl font-extrabold tracking-tighter flex items-center gap-2">
-            <div class="w-8 h-8 accent-gradient rounded-lg flex items-center justify-center">
-                @Icons.Render("terminal", "w-5 h-5 text-white")
+<header class="w-full">
+    <div class="mx-auto w-full max-w-[1080px] px-[18px] md:px-10">
+        <div class="flex items-end justify-between gap-6 border-b-2 border-ink pt-6 pb-3 md:pt-[30px] md:pb-4">
+            <a href="@home.Url()" aria-label="Home"
+               class="font-sans font-semibold text-[13px] md:text-[15px] tracking-[-.01em] uppercase text-ink">
+                @home.HeaderText
+            </a>
+
+            <nav class="hidden md:flex items-center gap-7" aria-label="Primary">
+                @if (archivePage != null)
+                {
+                    <a href="@archivePage.Url()" class="@linkBase @ActiveClass(isWriting)">Writing</a>
+                }
+                <a href="@aboutPage!.Url()" class="@linkBase @ActiveClass(isAbout)">About</a>
+                <button id="search-trigger" type="button" class="@linkBase text-navmuted hover:text-ink" aria-label="Open search" aria-haspopup="dialog">
+                    ⌕&nbsp;Search
+                </button>
+            </nav>
+
+            <div class="flex md:hidden items-center gap-4">
+                <button id="search-trigger-mobile" type="button" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-navmuted" aria-label="Open search" aria-haspopup="dialog">
+                    @Icons.Render("search", "w-5 h-5")
+                </button>
+                <button id="nav-toggle" type="button" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-navmuted" aria-label="Menu" aria-expanded="false">
+                    <span id="nav-icon-open">@Icons.Render("menu", "w-6 h-6")</span>
+                    <span id="nav-icon-close" class="hidden">@Icons.Render("x", "w-6 h-6")</span>
+                </button>
             </div>
-            <span>@home.HeaderText</span>
-        </a>
-        <div class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
+        </div>
+
+        <div id="nav-mobile" class="hidden md:hidden flex-col border-b border-hairline">
             @if (archivePage != null)
             {
-                <a href="@archivePage.Url()" class="hover:text-white transition-colors @(isArchive ? "border-b border-indigo-500 text-white" : "")">Archive</a>
+                <a href="@archivePage.Url()" class="py-3 min-h-[44px] flex items-center font-sans text-[13px] tracking-[.08em] uppercase @(isWriting ? "text-ink" : "text-navmuted")">Writing</a>
             }
-            <a href="@aboutPage!.Url()" class="hover:text-white transition-colors @(isAbout ? "border-b border-indigo-500 text-white" : "")">About</a>
-            <a href="@contactsPage!.Url()" class="px-5 py-2 glass rounded-full hover:bg-white hover:text-black transition-all @(isContacts ? "text-white" : "")">Contact</a>
+            <a href="@aboutPage!.Url()" class="py-3 min-h-[44px] flex items-center font-sans text-[13px] tracking-[.08em] uppercase @(isAbout ? "text-ink" : "text-navmuted")">About</a>
         </div>
-        <button id="nav-toggle" class="md:hidden" aria-label="menu" aria-expanded="false">
-            <span id="nav-icon-open">@Icons.Render("menu", "w-6 h-6")</span>
-            <span id="nav-icon-close" class="hidden">@Icons.Render("x", "w-6 h-6")</span>
-        </button>
     </div>
-    <div id="nav-mobile" class="hidden md:hidden max-w-6xl mx-auto mt-2 glass rounded-2xl p-6 flex-col gap-4 text-sm font-medium text-slate-300">
-        @if (archivePage != null)
-        {
-            <a href="@archivePage.Url()" class="py-2 hover:text-white transition-colors @(isArchive ? "text-indigo-400" : "")">Archive</a>
-        }
-        <a href="@aboutPage!.Url()" class="py-2 hover:text-white transition-colors @(isAbout ? "text-indigo-400" : "")">About</a>
-        <a href="@contactsPage!.Url()" class="py-2 hover:text-white transition-colors @(isContacts ? "text-indigo-400" : "")">Contact</a>
-    </div>
-</nav>
+</header>

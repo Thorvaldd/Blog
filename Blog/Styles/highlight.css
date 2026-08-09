@@ -1,6 +1,7 @@
 /* Single highlight.js theme for the redesign.
-   Token colors: GitHub Dark; chrome (background/border/radius) comes from
-   .rich-text pre / .code-block in input.css, so the hljs background stays transparent. */
+   Token colors: GitHub Dark, which sit on the inverted ink code surface
+   (#1c1a17 bg / #e8e3da text) defined by .rich-text pre / .code-block in input.css,
+   so the hljs background stays transparent here. */
 
 pre code.hljs {
     display: block;
@@ -14,7 +15,7 @@ code.hljs {
 }
 
 .hljs {
-    color: #c9d1d9;
+    color: #e8e3da;
     background: transparent;
 }
 
@@ -73,7 +74,7 @@ code.hljs {
 }
 
 .hljs-subst {
-    color: #c9d1d9;
+    color: #e8e3da;
 }
 
 .hljs-section {
@@ -86,12 +87,12 @@ code.hljs {
 }
 
 .hljs-emphasis {
-    color: #c9d1d9;
+    color: #e8e3da;
     font-style: italic;
 }
 
 .hljs-strong {
-    color: #c9d1d9;
+    color: #e8e3da;
     font-weight: 700;
 }
 
@@ -122,7 +123,7 @@ table.hljs-ln td {
     -webkit-user-select: none;
     user-select: none;
     text-align: right;
-    color: #475569;
+    color: #6d6760;
     vertical-align: top;
     padding-right: 1rem !important;
     min-width: 2ch;
@@ -130,5 +131,5 @@ table.hljs-ln td {
 
 .hljs-ln-code {
     padding-left: 0.75rem !important;
-    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-left: 1px solid rgba(232, 227, 218, 0.14) !important;
 }
