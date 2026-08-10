@@ -24,10 +24,11 @@ jobs:
         fetch-depth: 0
         submodules: 'recursive'
 
-    # Production config carries no secrets: the SQLite connection string is
-    # inherited from Blog/appsettings.json, so this file only holds
-    # non-sensitive logging / Umbraco settings and is safe to generate on
-    # pull requests too.
+    # Production config carries no secrets. It sets an ABSOLUTE SQLite path so
+    # the DB resolves correctly in the container (the base appsettings.json uses
+    # the |DataDirectory| token, which isn't substituted at runtime here and
+    # resolves to a non-existent relative dir -> "unable to open database file").
+    # /app/umbraco/Data is the ./data bind mount, so the DB persists there.
     - name: Create production config file
       run: |
         cat <<EOF > Blog/appsettings.Production.json
@@ -62,6 +63,10 @@ jobs:
                 "BackOfficeHost": "https://blog.thorvaldd.dev"
               }
             }
+          },
+          "ConnectionStrings": {
+            "umbracoDbDSN": "Data Source=/app/umbraco/Data/Blog.sqlite.db;Cache=Shared;Foreign Keys=True;Pooling=True",
+            "umbracoDbDSN_ProviderName": "Microsoft.Data.Sqlite"
           }
         }
         EOF
