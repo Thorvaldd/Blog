@@ -52,12 +52,20 @@ jobs:
           script: |
             cd /home/deploy/blog
 
+            # Prefer Docker Compose v2 (`docker compose`); fall back to the v1 binary.
+            if docker compose version >/dev/null 2>&1; then
+              DC="docker compose"
+            else
+              DC="docker-compose"
+            fi
+            echo "Using compose command: $DC"
+
             echo "Stopping and removing the old container (if running)..."
             docker stop blog || true
             docker rm -v blog || true
 
             echo "Pulling the latest image..."
-            docker-compose pull
+            $DC pull
 
             echo "Starting the updated container..."
-            docker-compose up -d blog
+            $DC up -d blog
