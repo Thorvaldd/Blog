@@ -13,6 +13,14 @@ services:
       - ASPNETCORE_HTTPS_PORT=https://+:443
       - ASPNETCORE_URLS=http://+:80
       - KEYS_PATH=/keys
+      # Explicit absolute SQLite path. The appsettings.json value uses the
+      # |DataDirectory| token, which isn't substituted at runtime in the
+      # container (Microsoft.Data.Sqlite would try to open a file literally
+      # named "|DataDirectory|/…" and fail with "unable to open database file").
+      # This env var overrides that connection string; /app/umbraco/Data is the
+      # ./data bind mount, so the DB is created there and persists.
+      - ConnectionStrings__umbracoDbDSN=Data Source=/app/umbraco/Data/Blog.sqlite.db;Cache=Shared;Foreign Keys=True;Pooling=True
+      - ConnectionStrings__umbracoDbDSN_ProviderName=Microsoft.Data.Sqlite
     volumes:
       # Bind mounts are relative to this file's directory (/home/deploy/blog),
       # keeping all persisted state under the deploy user's path.
