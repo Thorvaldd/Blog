@@ -59,5 +59,5 @@ is the human-readable summary.
   else).
 - **No shadows, no border-radius, no gradients.** Accent is used sparingly.
 
-For writing articles that fit this system, see the
-`write-blog-article` skill at `.claude/skills/write-blog-article/`.
+For writing articles that fit this system, use the `write-blog-article`
+Claude skill (installed via the Claude app, not stored in this repo).
