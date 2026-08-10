@@ -67,6 +67,11 @@ jobs:
             echo "Pulling the latest image..."
             $DC pull
 
+            echo "Pre-creating an empty SQLite db file (0-byte = valid empty db)..."
+            touch /home/deploy/blog/data/Blog.sqlite.db
+            chmod 666 /home/deploy/blog/data/Blog.sqlite.db
+            ls -la /home/deploy/blog/data/Blog.sqlite.db
+
             echo "Starting the updated container..."
             $DC up -d blog
 
