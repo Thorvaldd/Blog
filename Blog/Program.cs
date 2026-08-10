@@ -4,15 +4,6 @@ using Umbraco.Community.BlockPreview.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-// Resolve |DataDirectory| in connection strings (e.g. the SQLite "Data Source").
-// Microsoft.Data.Sqlite expands |DataDirectory| from AppDomain data, which is not
-// set by default when hosted (e.g. in the Docker container), so the token would be
-// treated as a literal relative path and fail with "unable to open database file".
-// Point it at <contentRoot>/umbraco/Data so it works both locally and in the container.
-AppDomain.CurrentDomain.SetData(
-    "DataDirectory",
-    Path.Combine(builder.Environment.ContentRootPath, "umbraco", "Data"));
-
 builder.CreateUmbracoBuilder()
     .AddBackOffice()
     .AddWebsite()
