@@ -191,24 +191,31 @@
                     </div>
                 }
 
-                @* Comments *@
-                <div class="mt-8">
-                    <script src="https://giscus.app/client.js"
-                            data-repo="Forevka/blog"
-                            data-repo-id="R_kgDON3w66g"
-                            data-category="Comments"
-                            data-category-id="DIC_kwDON3w66s4CoYd3"
-                            data-mapping="og:title"
-                            data-strict="0"
-                            data-reactions-enabled="1"
-                            data-emit-metadata="0"
-                            data-input-position="top"
-                            data-theme="light"
-                            data-lang="en"
-                            crossorigin="anonymous"
-                            async>
-                    </script>
-                </div>
+                @* Comments (giscus). Set giscusCategoryId to the value from
+                   https://giscus.app for Thorvaldd/Blog to switch comments on. *@
+                @{
+                    const string giscusCategoryId = "PASTE_YOUR_CATEGORY_ID";
+                }
+                @if (!giscusCategoryId.StartsWith("PASTE"))
+                {
+                    <div class="mt-8">
+                        <script src="https://giscus.app/client.js"
+                                data-repo="Thorvaldd/Blog"
+                                data-repo-id="R_kgDOTzYdMw"
+                                data-category="Announcements"
+                                data-category-id="@giscusCategoryId"
+                                data-mapping="og:title"
+                                data-strict="0"
+                                data-reactions-enabled="1"
+                                data-emit-metadata="0"
+                                data-input-position="top"
+                                data-theme="light"
+                                data-lang="en"
+                                crossorigin="anonymous"
+                                async>
+                        </script>
+                    </div>
+                }
             </div>
         </div>
     </div>
