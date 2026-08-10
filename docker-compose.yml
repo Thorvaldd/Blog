@@ -13,6 +13,13 @@ services:
       - ASPNETCORE_HTTPS_PORT=https://+:443
       - ASPNETCORE_URLS=http://+:80
       - KEYS_PATH=/keys
+      # Production SQLite DSN, absolute path onto the ./data bind mount below.
+      # .NET maps "__" to config nesting, so this overrides
+      # ConnectionStrings:umbracoDbDSN from appsettings.json. The deploy step
+      # pre-creates the db file so Umbraco's read-only availability probe can
+      # open it (see deploy.yml).
+      - ConnectionStrings__umbracoDbDSN=Data Source=/app/umbraco/Data/Blog.sqlite.db;Cache=Shared;Foreign Keys=True
+      - ConnectionStrings__umbracoDbDSN_ProviderName=Microsoft.Data.Sqlite
     volumes:
       # Bind mounts are relative to this file's directory (/home/deploy/blog),
       # keeping all persisted state under the deploy user's path.

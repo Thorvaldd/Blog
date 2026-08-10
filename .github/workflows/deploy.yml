@@ -67,5 +67,15 @@ jobs:
             echo "Pulling the latest image..."
             $DC pull
 
+            # Umbraco's startup "is the database available?" probe opens the
+            # SQLite connection read-only, and SQLite returns error 14 for a
+            # read-only open of a missing file (it never creates it). Ensure the
+            # db file exists first — a 0-byte file is a valid empty SQLite db, so
+            # the probe succeeds and Umbraco can install/upgrade into it. `touch`
+            # never truncates, so this is safe for an already-populated db.
+            echo "Ensuring the SQLite db file exists..."
+            touch /home/deploy/blog/data/Blog.sqlite.db
+            chmod 666 /home/deploy/blog/data/Blog.sqlite.db
+
             echo "Starting the updated container..."
             $DC up -d blog

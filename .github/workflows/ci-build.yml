@@ -24,10 +24,8 @@ jobs:
         fetch-depth: 0
         submodules: 'recursive'
 
-    # Production config carries no secrets: the SQLite connection string is
-    # inherited from Blog/appsettings.json, so this file only holds
-    # non-sensitive logging / Umbraco settings and is safe to generate on
-    # pull requests too.
+    # Production config carries no secrets and no connection string: the SQLite
+    # DSN is supplied at runtime by docker-compose.yml (ConnectionStrings__umbracoDbDSN).
     - name: Create production config file
       run: |
         cat <<EOF > Blog/appsettings.Production.json
