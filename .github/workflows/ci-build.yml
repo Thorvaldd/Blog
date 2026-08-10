@@ -25,8 +25,7 @@ jobs:
         submodules: 'recursive'
 
     # Production config carries no secrets and no connection string: the SQLite
-    # DSN is inherited from Blog/appsettings.json, whose |DataDirectory| token now
-    # resolves via AppDomain data set in Program.cs.
+    # DSN is supplied at runtime by docker-compose.yml (ConnectionStrings__umbracoDbDSN).
     - name: Create production config file
       run: |
         cat <<EOF > Blog/appsettings.Production.json

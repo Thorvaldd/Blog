@@ -13,13 +13,11 @@ services:
       - ASPNETCORE_HTTPS_PORT=https://+:443
       - ASPNETCORE_URLS=http://+:80
       - KEYS_PATH=/keys
-      # SQLite DSN as an ABSOLUTE path so it never depends on the process CWD.
-      # A relative "Data Source=umbraco/Data/..." resolved to a non-writable
-      # location at runtime (SQLite error 14) even though /app/umbraco/Data is
-      # world-writable. .NET maps "__" to config nesting, so this overrides
-      # ConnectionStrings:umbracoDbDSN from appsettings.json.
-      # DB lives on the bind mount. The deploy pre-creates an empty file so
-      # SQLite has an existing (0-byte = valid empty) database to open.
+      # Production SQLite DSN, absolute path onto the ./data bind mount below.
+      # .NET maps "__" to config nesting, so this overrides
+      # ConnectionStrings:umbracoDbDSN from appsettings.json. The deploy step
+      # pre-creates the db file so Umbraco's read-only availability probe can
+      # open it (see deploy.yml).
       - ConnectionStrings__umbracoDbDSN=Data Source=/app/umbraco/Data/Blog.sqlite.db;Cache=Shared;Foreign Keys=True
       - ConnectionStrings__umbracoDbDSN_ProviderName=Microsoft.Data.Sqlite
     volumes:

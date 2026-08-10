@@ -67,26 +67,15 @@ jobs:
             echo "Pulling the latest image..."
             $DC pull
 
-            echo "Pre-creating an empty SQLite db file (0-byte = valid empty db)..."
+            # Umbraco's startup "is the database available?" probe opens the
+            # SQLite connection read-only, and SQLite returns error 14 for a
+            # read-only open of a missing file (it never creates it). Ensure the
+            # db file exists first — a 0-byte file is a valid empty SQLite db, so
+            # the probe succeeds and Umbraco can install/upgrade into it. `touch`
+            # never truncates, so this is safe for an already-populated db.
+            echo "Ensuring the SQLite db file exists..."
             touch /home/deploy/blog/data/Blog.sqlite.db
             chmod 666 /home/deploy/blog/data/Blog.sqlite.db
-            ls -la /home/deploy/blog/data/Blog.sqlite.db
 
             echo "Starting the updated container..."
             $DC up -d blog
-
-            echo "Waiting for the app to boot and (attempt to) open the database..."
-            sleep 25
-
-            echo "===== DIAGNOSTICS: PID1 (the app) real context ====="
-            docker exec blog sh -lc 'echo "--- PID1 status Uid/Gid ---"; grep -E "^(Uid|Gid):" /proc/1/status 2>&1; echo "--- PID1 cwd ---"; readlink /proc/1/cwd 2>&1; echo "--- can PID1 cwd be listed? ---"; ls -la /proc/1/cwd/ 2>&1 | head -5; echo "--- direct write test in /app (image layer) ---"; (touch /app/.__wtest && echo "APP WRITE OK" && rm -f /app/.__wtest) 2>&1; echo "--- /tmp ---"; ls -ld /tmp 2>&1; echo "TMPDIR=[$TMPDIR]"; (touch /tmp/.__t && echo "TMP WRITE OK" && rm -f /tmp/.__t) 2>&1; echo "--- mounts touching /app ---"; grep -E " /app" /proc/1/mounts 2>&1' || echo "docker exec failed"
-
-            echo "===== DIAGNOSTICS: container process context ====="
-            docker exec blog sh -lc 'echo "pwd=$(pwd)"; echo "whoami=$(id)"; echo "--- /app (top) ---"; ls -la /app | head -40; echo "--- /app/umbraco ---"; ls -la /app/umbraco 2>&1; echo "--- /app/umbraco/Data ---"; ls -la /app/umbraco/Data 2>&1; echo "--- write test in Data dir ---"; (touch /app/umbraco/Data/.__wtest && echo "WRITE OK" && rm -f /app/umbraco/Data/.__wtest) 2>&1; echo "--- db files created? ---"; ls -la /app/Blog.sqlite.db* 2>&1; ls -la /app/umbraco/Data/*.sqlite.db* 2>&1; echo "--- effective ConnectionStrings in appsettings.json ---"; grep -i -A3 ConnectionStrings /app/appsettings.json 2>&1; echo "--- appsettings.Production.json ConnectionStrings ---"; grep -i -A3 ConnectionStrings /app/appsettings.Production.json 2>&1; echo "--- env (db/aspnet) ---"; env | grep -i -E "connectionstring|aspnetcore|datadir" 2>&1' || echo "docker exec failed (container may have crashed)"
-
-            echo "===== DIAGNOSTICS: host bind-mount dir perms ====="
-            ls -la /home/deploy/blog/data 2>&1 || true
-            stat /home/deploy/blog/data 2>&1 || true
-
-            echo "===== DIAGNOSTICS: container boot logs (tail 120) ====="
-            docker logs blog --tail 120 2>&1 || true
