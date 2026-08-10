@@ -1,12 +1,26 @@
 @inherits UmbracoViewPage<Umbraco.Cms.Core.Models.Blocks.BlockGridItem<ImageContent, ImageContentSettings>>
 @{
     Layout = "ArticleComponents/BaseContainer";
+    var image = Model.Content.Image;
 }
 
-<figure class="my-9">
-    <img src="@Model.Content.Image!.Url()" loading="lazy" alt="@Model.Content.Title" class="w-full block">
-    @if (!string.IsNullOrWhiteSpace(Model.Content.Title))
-    {
-        <figcaption class="font-mono text-[13px] leading-[1.5] text-label pt-2.5">@Model.Content.Title</figcaption>
-    }
-</figure>
+@if (image is not null)
+{
+    <figure class="my-9">
+        <img src="@image.Url()" loading="lazy" alt="@Model.Content.Title" class="w-full block">
+        @if (!string.IsNullOrWhiteSpace(Model.Content.Title))
+        {
+            <figcaption class="font-mono text-[13px] leading-[1.5] text-label pt-2.5">@Model.Content.Title</figcaption>
+        }
+    </figure>
+}
+else
+{
+    <figure class="my-9">
+        <div class="w-full aspect-[16/10] border border-hairline bg-paper"></div>
+        @if (!string.IsNullOrWhiteSpace(Model.Content.Title))
+        {
+            <figcaption class="font-mono text-[13px] leading-[1.5] text-label pt-2.5">@Model.Content.Title</figcaption>
+        }
+    </figure>
+}
