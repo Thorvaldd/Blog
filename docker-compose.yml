@@ -18,9 +18,11 @@ services:
       # location at runtime (SQLite error 14) even though /app/umbraco/Data is
       # world-writable. .NET maps "__" to config nesting, so this overrides
       # ConnectionStrings:umbracoDbDSN from appsettings.json.
-      # DIAGNOSTIC: point at the container overlay layer (NOT the bind mount),
-      # bare DSN, to isolate whether the bind mount is what SQLite can't open.
-      - ConnectionStrings__umbracoDbDSN=Data Source=/app/Blog.sqlite.db
+      # SQLite CANTOPEN (error 14) happened for every path incl. a writable
+      # /app as root — the signature of the OS file-locking probe failing.
+      # Open via a file: URI with nolock=1 so SQLite skips POSIX fcntl locks
+      # (safe: single process, single connection pool). Back on the bind mount.
+      - ConnectionStrings__umbracoDbDSN=Data Source=file:/app/umbraco/Data/Blog.sqlite.db?nolock=1;Cache=Shared;Foreign Keys=True;Pooling=False
       - ConnectionStrings__umbracoDbDSN_ProviderName=Microsoft.Data.Sqlite
     volumes:
       # Bind mounts are relative to this file's directory (/home/deploy/blog),
